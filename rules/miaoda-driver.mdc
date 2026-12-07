@@ -14,4 +14,5 @@ alwaysApply: false
 - 只有同一 `release_id` 的 `+release-get` 为 `finished` 才说「已发布」，交付本次返回的 `online_url`，并回读 access scope。
 - 应用类型：纯静态展示用 `html`，有交互不存数据用 `frontend`，要登录或数据库用 `full_stack`。
 - 扩大可见范围（含 `link_share=anyone-readable`）、增删协作者、`+delete` 删除应用、删除数据、不可逆数据库操作前，先 `--dry-run` 说明影响并取得确认。
+- `lark-cli` 返回 `_notice.update` 且 `current` 与 `latest` 不同时，告诉用户当前版本和最新版本，不自行执行 `lark-cli update`。
 - 图片、字体、音视频走 `+file-upload`，不进 Git；token、`.env`、带凭据的 URL 不进仓库和日志。

@@ -36,6 +36,7 @@ description: 在 Cursor 中接管、开发、诊断、发布和验收飞书妙�
 4. 发现用户改动、未提交文件或远端新提交时先比较影响；禁止自动覆盖、stash 重叠改动、force-push。
 5. 沿用原应用的数据、权限、链接和发布历史；只有用户明确要独立 Demo、重建或对照实验时才 `+create`。
 6. 单写入者：同一阶段只让妙搭云端 Agent 或 Cursor 中的一方改代码，切换前 commit、push、fetch 并比较 commit。
+7. `lark-cli` 返回里出现 `_notice.update` 且 `current` 与 `latest` 不同时，当次回复告诉用户当前版本、最新版本和升级命令 `lark-cli update`。不要自行升级。升级 CLI 不会刷新项目 `.agents/skills/` 里手工复制的 lark 技能，一并说明。
 
 ## 3. 选择交付路径
 
