@@ -1,6 +1,6 @@
 # Cursor 工具映射
 
-`lark-apps/creative-design` 的正文使用与运行环境无关的工具名，并自带 `claude.md`、`codex.md`、`aily.md` 三份映射。在 Cursor 里运行时用本表替换，通用的文件读写、搜索、Shell 不再列出。
+`lark-apps/creative-design` 的正文使用与运行环境无关的工具名，并自带 `claude.md`、`codex.md`、`aily.md` 三份映射。在 Cursor 里运行时用本表替换，通用的文件读写、搜索、Shell 不再列出。`creative-design/` 不在 CLI 内嵌技能里，`lark-cli update` 装的全局 `lark-apps` 也可能没有它；找不到时按 [设计推送流程](design-push.md) 执行。
 
 ## 工具对照
 

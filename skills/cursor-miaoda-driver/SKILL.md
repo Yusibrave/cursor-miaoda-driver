@@ -19,9 +19,12 @@ description: 在 Cursor 中接管、开发、诊断、发布和验收飞书妙�
 | Base 表、字段、表单、记录、workflow | `lark-base` 技能 |
 | 应用数据库、环境、迁移 | [数据库治理](references/database-governance.md) |
 | 发布命令或参数仍需确认 | `lark-apps` 对应 reference 或精确 `--help` |
-| 新建应用或云端会话 | [创建路径与协作](references/creation-and-collaboration.md) |
+| 新建应用、选应用类型、云端会话、协作者 | [创建路径与协作](references/creation-and-collaboration.md) |
+| 只读看懂别人的应用或 `/page/` 链接源码 | `+export`（不建工作区、不配凭证）；要继续开发才 `+init` |
+| 查或开数据库 | `+features` / `+feature-enable --feature database`（开启前确认） |
+| 删除应用 | `+delete`：先 `+get` 展示名称和 `app_id`，说明后果，用户明确确认后才执行 |
 
-找技能的顺序：项目 `.agents/skills/`、`.cursor/skills/`，用户 `~/.cursor/skills/`、`~/.agents/skills/`。都没有时用 CLI 内嵌版本兜底：`lark-cli skills read lark-apps`、`lark-cli skills read lark-apps references/<file>.md`（内嵌版不含 `creative-design/`）。
+找技能的顺序：项目 `.agents/skills/`、`.cursor/skills/`，用户 `~/.cursor/skills/`、`~/.agents/skills/`。`lark-cli update` 安装的全局 `lark-apps` 可能只有 `SKILL.md`；reference 缺失时用 CLI 内嵌版本兜底：`lark-cli skills read lark-apps references/<file>.md`。`creative-design/` 两处都可能没有，此时按 [设计推送流程](references/design-push.md) 的最小流程执行。
 
 缺少 CLI、user 身份、权限或源码时，说明真实缺口并停下，不做推测性修改。
 
@@ -38,13 +41,14 @@ description: 在 Cursor 中接管、开发、诊断、发布和验收飞书妙�
 
 | 当前目标 | 默认路径 |
 | --- | --- |
-| 设计稿、活动页、介绍页、原型、deck、仪表盘等无运行时状态的页面 | HTML 应用（创意模式），见 [设计推送流程](references/design-push.md) |
+| 纯静态展示（无 JS 交互）：设计稿、mockup、线框图、落地页、海报、deck、静态仪表盘 | `html`（创意模式），见 [设计推送流程](references/design-push.md) |
+| 有 JS 交互但不存数据：可交互原型、SPA、表单校验、动态计算、调外部 API | `frontend`（用户没提数据库时默认它，不默认 `full_stack`） |
+| 登录、数据库、增删改查、多人协作，Cursor 持续维护 | `full_stack` 本地开发；创建后用 `+features` 确认数据库已开启 |
 | 用户明确要妙搭云端 Agent 生成 | 云端会话 |
-| Cursor 持续维护，涉及登录、持久化、复杂交互或正式上线 | 本地全栈 |
 | 单表维护、一次性表单 | 优先 Base 视图或表单 |
 | 一线要「只看我的」、即时结果、服务端权限、多表闭环 | Base 做底座，妙搭做入口 |
 
-新建全栈应用且用户没说由谁写代码时，用 `AskQuestion` 问一次「Cursor 本地开发」还是「妙搭云端生成」，选定前不 `+init` / `+session-create`。
+先判「要不要把数据存到服务端」，再判「纯展示还是有交互」。新建 `frontend` / `full_stack` 且用户没说由谁写代码时，用 `AskQuestion` 问一次「Cursor 本地开发」还是「妙搭云端生成」，选定前不 `+init` / `+session-create`。
 
 ## 4. 最小验收契约
 
@@ -61,7 +65,8 @@ description: 在 Cursor 中接管、开发、诊断、发布和验收飞书妙�
 | 运营持续更新的内容与中小型业务记录 | 一个 Base 内按对象分表，见 [数据与 Base 闭环](references/data-and-base-architecture.md) |
 | 大明细、复杂查询、事务 | 妙搭应用数据库 |
 | 图片、字体、音视频 | `+file-upload` 后引用远端 URL，不进 Git、不 base64 内联 |
-| 协作者、所有者、自动化配置 | 妙搭网页平台配置面 |
+| 协作者与协作设置、链接分享 | `+member-*` / `+member-settings-*`（高风险写，先 `--dry-run`，确认后 `--yes`） |
+| 应用内业务角色、自动化 | `+role-*`、`+automation-*` |
 
 ## 6. 实施
 
@@ -86,7 +91,7 @@ python <skill_dir>/scripts/miaoda_push.py --repo <应用仓库目录> --message 
 1. 发布属于高影响动作：用户没说「发布 / 上线 / 推上去 / 给我链接」时，先停在 `--dry-run` 并确认。
 2. 发布前按风险跑类型检查、构建；用 Cursor 浏览器工具实际打开桌面端和移动端关键路径。
 3. 只有本轮 `+release-get status=finished` 返回的 `online_url` 才能说「已发布」。`+list is_published=true` 不算。
-4. 发布后回读 access scope；`online_url` 默认可能只对创建者可见。扩大到全员或公网前说明影响并确认。创意模式（html）应用不支持 CLI 查询或设置可见范围，提示用户在妙搭网页的分享设置里管理。
+4. 发布后回读 access scope；`online_url` 默认可能只对创建者可见。扩大到全员或公网前说明影响并确认。创意模式（html）应用不支持 `+access-scope-*`（40002），谁能打开由 `+member-settings-get` 的 `link_share`（`closed` / `tenant-readable` / `tenant-editable` / `anyone-readable`）和协作者决定，脚本会自动改查它。
 5. 线上异常按「版本与访问范围 → 日志 → Trace → 指标 → 数据库 → 代码」只读收敛，见 [质量、发布与可观测](references/qa-release-and-observability.md)；平台异常看 [失败模式与恢复](references/failure-patterns.md)。
 
 ## 完成口径

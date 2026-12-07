@@ -14,7 +14,9 @@
 | 发布 finished 但页面是旧的 | 本地改动没 commit / push，release 用的是远端分支 | 对齐本地 HEAD、远端 `sprint/default` 与 release `commit_id`，重新发布 |
 | 轮询超过 5 分钟仍 publishing | 平台排队或部署慢 | 报告 `release_id` 和状态，稍后用同一 ID 再查；不重复发起 release |
 | 发布成功但同事打不开 | access scope 仍只对创建者可见 | 回读 scope，按授权调整后用目标身份复验 |
-| `+access-scope-get` 报 40002「创意模式应用不支持查询可用范围」 | html 应用的可见范围不走 access scope 接口 | 让用户在妙搭网页的分享设置里调整，再请目标访问者实际打开验证 |
+| `+access-scope-get` 报 40002「创意模式应用不支持查询可用范围」 | html 应用的可见范围不走 access scope 接口 | 改查 `+member-settings-get` 的 `link_share`；需要调整时 dry-run `+member-settings-set --link-share` 并确认，再请目标访问者实际打开验证 |
+| 可交互原型发成 html 后交互逻辑不符合预期 | 应用类型选错：html 面向纯静态展示 | 有 JS 交互、不存数据的用 `frontend`；新建前先按「存不存数据 → 展示还是交互」判断 |
+| 全局 `lark-apps` 技能里找不到 reference 或 `creative-design/` | `lark-cli update` 只装了 `SKILL.md` | 用 `lark-cli skills read lark-apps references/<file>.md`；设计流程按本 Skill 的 `design-push.md` |
 | PowerShell 报 `NativeCommandError` 但命令其实成功 | node 包装脚本写了 stderr | 以输出 JSON 的 `ok` 字段判断，不只看退出码 |
 | `--file` / `--path` 报路径错误 | 传了绝对路径 | 切到应用仓库，用相对路径 |
 | 页面图片在线上 404 | 引用了本地路径或跨应用复用了文件链接 | `+file-upload` 到当前应用，用返回的远端 URL |

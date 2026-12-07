@@ -1,6 +1,6 @@
 # 设计推送到妙搭
 
-把 Cursor 里产出的设计稿、HTML 页面、可交互原型、deck、仪表盘推送到妙搭创意模式（html）应用，拿到可分享链接。
+把 Cursor 里产出的设计稿、HTML 页面、deck、静态仪表盘推送到妙搭创意模式（html）应用，拿到可分享链接。带 JS 交互逻辑的可交互原型、SPA 用 `frontend` 应用类型（见 [创建路径与协作](creation-and-collaboration.md)），推送发布方式相同。
 
 ## 目录
 
@@ -80,7 +80,16 @@ lark-cli apps +access-scope-get --app-id <app_id> --as user
 | `publishing` 且超时 | 报告 `release_id` 与当前状态，稍后用同一 ID 继续查，不重复发起 |
 | `failed` | 转述 `error_logs` 的步骤与原因；没有就只报状态，不编造 |
 
-创意模式应用**不支持** `+access-scope-get` / `+access-scope-set`（平台返回错误码 40002「请前往妙搭后台操作」），脚本会把 `access_scope.scope` 记为 `unsupported`。`/page/<token>` 链接的可见范围在妙搭网页里的分享设置管理：交付给他人前告诉用户当前可能只有本人可见，由用户在网页里调整，或请对方实际打开验证。
+创意模式应用**不支持** `+access-scope-get` / `+access-scope-set`（平台返回错误码 40002）。`/page/<token>` 链接谁能打开由协作设置决定，脚本会自动改查 `+member-settings-get`，在 `access_scope` 里给出 `link_share`：
+
+| `link_share` | 含义 |
+| --- | --- |
+| `closed` | 只有协作者能打开 |
+| `tenant-readable` | 本租户拿到链接即可查看 |
+| `tenant-editable` | 本租户拿到链接即可编辑 |
+| `anyone-readable` | 互联网上任何人拿到链接即可查看 |
+
+要调整时用 `+member-settings-set --link-share <值> --dry-run` 先看请求，说明影响（尤其 `anyone-readable` 会公开到外网）并取得确认后再 `--yes`；只给特定人看时用 `+member-add --perm view`。调整后再读一次 `+member-settings-get`。
 
 ## 6. 更新已有设计
 

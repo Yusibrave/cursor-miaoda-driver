@@ -6,7 +6,7 @@
 
 - **Cursor 工具映射**：`lark-apps/creative-design` 只自带 Claude Code、Codex、Aily 的工具映射，本项目补齐 Cursor 版（`AskQuestion`、`GenerateImage`、`WebFetch`、`Task` 子代理、PowerShell 注意事项）。
 - **一条命令推送**：`miaoda_push.py` 把 commit、推送 `sprint/default`、发起 release、用同一个 `release_id` 轮询到终态、回读访问范围固化下来，Git 凭证过期自动刷新重试一次，绝不 force-push。
-- **按当前平台链路**：创意模式（html）应用和全栈应用统一走 git + `+release-create` / `+release-get`，不再用旧的 `+html-publish`。
+- **按当前平台链路**（lark-cli 1.0.100）：`html` / `frontend` / `full_stack` 三类应用统一走 git + `+release-create` / `+release-get`，不再用旧的 `+html-publish`；协作者和链接分享用 `+member-*` / `+member-settings-*` 管理。
 
 ## 推送流程
 
@@ -73,7 +73,7 @@ python ~/.cursor/skills/cursor-miaoda-driver/scripts/miaoda_push.py --repo ./lau
 python ~/.cursor/skills/cursor-miaoda-driver/scripts/miaoda_push.py --repo ./launch-page -m "feat: 首版"
 ```
 
-输出 JSON 包含 `commit`、`release_id`、`status`、`online_url`、`access_scope`。创意模式（html）应用不支持 CLI 查询可见范围，`access_scope.scope` 会是 `unsupported`，需要在妙搭网页的分享设置里管理。退出码：0 已发布（或 dry-run 完成），1 发布失败，2 超时仍在发布，3 前置条件不满足（分支不对、非 fast-forward、敏感文件、缺 `app_id`）。
+输出 JSON 包含 `commit`、`release_id`、`status`、`online_url`、`access_scope`。创意模式（html）应用不支持 `+access-scope-get`，脚本会自动改查 `+member-settings-get`，在 `access_scope` 里给出 `link_share`（`closed` / `tenant-readable` / `tenant-editable` / `anyone-readable`）。退出码：0 已发布（或 dry-run 完成），1 发布失败，2 超时仍在发布，3 前置条件不满足（分支不对、非 fast-forward、敏感文件、缺 `app_id`）。
 
 ## 仓库结构
 
@@ -100,7 +100,9 @@ v0.1.0 在 Windows 11 + PowerShell + lark-cli 1.0.84 上完成端到端验证：
 
 - Windows 的 Git Credential Manager 会抢在 lark-cli helper 前面返回旧凭证；
 - 刚创建的 release 偶尔短时间查不到；
-- 创意模式应用不支持 `+access-scope-get`。
+- 创意模式应用不支持 `+access-scope-get`，可见范围由 `+member-settings` 的 `link_share` 决定。
+
+v0.1.1 在 lark-cli 1.0.100 上复核：推送链路不变，`+member-settings-get` / `+member-settings-set --dry-run` 对创意模式应用可用。
 
 ## 完成口径
 

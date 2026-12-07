@@ -14,8 +14,8 @@
 - 发布后回读 `+access-scope-get`；`online_url` 默认可能只对创建者可见。
 - 用户明确说了「公司内可看」「指定人/群可看」「公网可看」时，在这个范围内用 `+access-scope-set` 设置并回读。
 - 扩大到公网、收窄范围或改登录要求前，说明影响和目标对象。
-- access scope 不等于应用内管理员或开发协作者权限。
-- 创意模式（html）应用不支持 `+access-scope-*`（错误码 40002），可见范围在妙搭网页的分享设置管理。
+- access scope 不等于应用内管理员或开发协作者权限；协作者用 `+member-*` 管理。
+- 创意模式（html）应用不支持 `+access-scope-*`（错误码 40002），谁能打开 `/page/` 链接看 `+member-settings-get` 的 `link_share` 和协作者列表；改成 `anyone-readable` 等于公开到外网，必须先说明并确认。
 
 ## 3. 公共页面与匿名接口
 

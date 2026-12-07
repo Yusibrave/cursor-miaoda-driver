@@ -2,14 +2,15 @@
 
 ## 1. 应用类型和开发方式分开判断
 
-| 信号 | 应用类型 | 开发方式 |
-| --- | --- | --- |
-| 设计稿、单页、deck、原型、仪表盘，无登录和持久化 | `html`（创意模式） | Cursor 本地产出，git + release 发布 |
-| 登录、数据库、多人协作、增删改查、长期维护 | `full_stack` | 再问由谁写代码 |
-| 用户把实现交给 Cursor、已有本地仓库 | `full_stack` | 本地开发 |
-| 用户明确要妙搭云端 Agent 对话生成 | `full_stack` | 云端会话 |
+先判「要不要把数据存到服务端」，再判「纯展示还是有交互」：
 
-开发方式只看「谁写代码」，与复杂度无关。用户没表达偏好时用 `AskQuestion` 问一次。
+| 信号 | 应用类型 |
+| --- | --- |
+| 纯静态展示，给人「看」：设计稿、mockup、线框图、落地页、海报、deck、静态仪表盘 | `html`（创意模式） |
+| 有 JS 交互但不存数据，给人「用」：可交互原型、SPA、表单校验、动态计算、调外部 API | `frontend`（用户没明确要数据库时默认它） |
+| 登录、数据库、增删改查、报名投票存记录、多人协作 | `full_stack`；创建后 `+features` 看 `database.enabled`，为 false 时确认后 `+feature-enable --feature database` |
+
+开发方式（Cursor 本地 vs 妙搭云端）只看「谁写代码」，与复杂度无关；`frontend` / `full_stack` 用户没表达偏好时用 `AskQuestion` 问一次。`frontend` 后来需要存数据时，先 `+features` 看能否开启数据库，不要重建应用。
 
 先复用已有 `app_id`；只给名称时 `lark-cli apps +list --keyword "<名称>" --as user` 找候选，多个候选让用户选，不为省事新建同名应用。
 
@@ -19,7 +20,8 @@
 
 - 每个任务一个独立应用仓库；产物在仓库根目录，buildless。
 - 发布和全栈一样走 `sprint/default` + `+release-create` + `+release-get`。
-- 页面后来需要登录、服务端数据或多人状态时，改为 `full_stack`，不要在静态页里硬塞。
+- 页面需要真实交互逻辑时用 `frontend`；需要登录、服务端数据或多人状态时用 `full_stack`，不要在静态页里硬塞。
+- 只想看懂别人分享的应用或 `/page/` 链接的源码时用 `+export`（`/page/` 直接传 `--meta-token`），不 `+init`、不配凭证。
 
 ## 3. 本地全栈
 
@@ -52,6 +54,15 @@
 
 依次排查：已保存并推送到目标分支 → 双方打开的是同一个 `app_id` → 没有仍在运行的云端轮次 → 重新打开预览并刷新 → 仍不行再重启开发服务 → 用页面标记或资源哈希确认对应 commit → 远端有新提交时重新比较 diff。
 
-## 7. 平台配置边界
+## 7. 协作者与平台配置边界
 
-代码、数据库、发布走 CLI 和 Git；所有者、协作者、平台角色成员和部分自动化在妙搭网页配置。access scope 只管谁能打开应用，不能替代应用内角色或开发协作权限。
+| 要管什么 | 命令 |
+| --- | --- |
+| 谁能打开运行中的应用（frontend / full_stack） | `+access-scope-get` / `+access-scope-set` |
+| 开发协作者、链接分享、外部访问、评论权限 | `+member-list/add/update/remove`、`+member-settings-get/set` |
+| 应用内业务角色 | `+role-*` |
+| 自动化触发器 | `+automation-*` |
+
+- `+member-list`、`+member-settings-get` 只读；其余 `+member-*` 是高风险写：先 `--dry-run` 核对目标和请求体，用户确认具体对象和影响后再加 `--yes`。批量移除成员不能从「直接做」推导出确认。
+- 添加成员必须显式给外部 ID 类型：用户 `--member-type openid --member-id ou_...`，群 `openchat` + `oc_...`，部门 `opendepartmentid` + `od-...`；不猜类型、不传内部数字 ID。
+- 删除应用用 `+delete --confirm-name <名称> --yes`，属于不可逆底线操作：先 `+get` 给用户看名称和 `app_id`，说明可能进回收站也可能永久删除，用户明确确认这一个应用后才执行。

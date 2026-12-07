@@ -37,6 +37,11 @@ REQUIRED_CONCEPTS = [
     "幂等",
     "AskQuestion",
     "+file-upload",
+    "frontend",
+    "+member-settings",
+    "link_share",
+    "+export",
+    "+delete",
 ]
 MAX_SKILL_LINES = 160
 
@@ -99,7 +104,14 @@ if re.search(r"html-publish", all_markdown) and "不用 `+html-publish`" not in 
     fail("+html-publish must only appear as a prohibited fallback")
 
 push_text = read(PUSH_SCRIPT)
-for needle in ("+release-create", "+release-get", "+access-scope-get", "+git-credential-init", "sprint/default"):
+for needle in (
+    "+release-create",
+    "+release-get",
+    "+access-scope-get",
+    "+member-settings-get",
+    "+git-credential-init",
+    "sprint/default",
+):
     if needle not in push_text:
         fail(f"miaoda_push.py must use {needle}")
 if re.search(r"[\"']--force[\"']|[\"']-f[\"']", push_text):

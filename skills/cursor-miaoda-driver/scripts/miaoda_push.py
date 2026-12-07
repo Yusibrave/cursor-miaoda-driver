@@ -288,10 +288,7 @@ class MiaodaPusher:
             payload = self.lark("+access-scope-get", "--app-id", app_id)
         except PushError as exc:
             if exc.api_code == CREATIVE_SCOPE_UNSUPPORTED:
-                self.result["access_scope"] = {
-                    "scope": "unsupported",
-                    "note": "creative-mode (html) apps manage visibility in the Miaoda web console",
-                }
+                self.result["access_scope"] = self.link_share_summary(app_id)
             else:
                 self.result["access_scope_error"] = str(exc)
             return
@@ -303,6 +300,21 @@ class MiaodaPusher:
             if isinstance(data.get(key), list):
                 summary[f"{key}_count"] = len(data[key])
         self.result["access_scope"] = summary
+
+    def link_share_summary(self, app_id: str) -> dict[str, Any]:
+        """Creative-mode (html) apps expose visibility via member settings, not access scope."""
+        summary: dict[str, Any] = {"scope": "unsupported", "source": "+member-settings-get"}
+        try:
+            payload = self.lark("+member-settings-get", "--app-id", app_id)
+        except PushError as exc:
+            summary["error"] = str(exc)
+            return summary
+        settings = dig(payload, "settings")
+        if isinstance(settings, dict):
+            for key in ("link_share", "external_access"):
+                if key in settings:
+                    summary[key] = settings[key]
+        return summary
 
     def run(self) -> int:
         try:

@@ -157,10 +157,14 @@ class PusherTest(unittest.TestCase):
         runner = FakeRunner(responses={
             "+release-create": [(0, envelope(release_id="r", status="finished", online_url="u"), "")],
             "+access-scope-get": [(1, "", err)],
+            "+member-settings-get": [(0, envelope(settings={
+                "link_share": "tenant-readable", "external_access": "enabled", "comment_by": "viewer"}), "")],
         })
         pusher = self.make(runner)
         self.assertEqual(pusher.run(), EXIT_FINISHED)
-        self.assertEqual(pusher.result["access_scope"]["scope"], "unsupported")
+        self.assertEqual(pusher.result["access_scope"], {
+            "scope": "unsupported", "source": "+member-settings-get",
+            "link_share": "tenant-readable", "external_access": "enabled"})
         self.assertNotIn("access_scope_error", pusher.result)
 
     def test_failed_release_returns_error_logs(self):
