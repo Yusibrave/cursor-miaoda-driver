@@ -31,7 +31,7 @@ flowchart LR
 Windows：
 
 ```powershell
-git clone https://github.com/<you>/cursor-miaoda-driver.git
+git clone https://github.com/Yusibrave/cursor-miaoda-driver.git
 cd cursor-miaoda-driver
 powershell -ExecutionPolicy Bypass -File scripts/install.ps1
 # 同时给某个项目装上 Cursor Rule：
@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Project <项目目
 macOS / Linux：
 
 ```bash
-git clone https://github.com/<you>/cursor-miaoda-driver.git
+git clone https://github.com/Yusibrave/cursor-miaoda-driver.git
 cd cursor-miaoda-driver
 bash scripts/install.sh            # 可加 --project <项目目录>
 ```
