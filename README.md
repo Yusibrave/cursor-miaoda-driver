@@ -73,7 +73,7 @@ python ~/.cursor/skills/cursor-miaoda-driver/scripts/miaoda_push.py --repo ./lau
 python ~/.cursor/skills/cursor-miaoda-driver/scripts/miaoda_push.py --repo ./launch-page -m "feat: 首版"
 ```
 
-输出 JSON 包含 `commit`、`release_id`、`status`、`online_url`、`access_scope`。退出码：0 已发布（或 dry-run 完成），1 发布失败，2 超时仍在发布，3 前置条件不满足（分支不对、非 fast-forward、敏感文件、缺 `app_id`）。
+输出 JSON 包含 `commit`、`release_id`、`status`、`online_url`、`access_scope`。创意模式（html）应用不支持 CLI 查询可见范围，`access_scope.scope` 会是 `unsupported`，需要在妙搭网页的分享设置里管理。退出码：0 已发布（或 dry-run 完成），1 发布失败，2 超时仍在发布，3 前置条件不满足（分支不对、非 fast-forward、敏感文件、缺 `app_id`）。
 
 ## 仓库结构
 
@@ -93,6 +93,14 @@ python ~/.cursor/skills/cursor-miaoda-driver/scripts/miaoda_push.py --repo ./lau
 python scripts/check_skill_contract.py
 python -m unittest discover -s tests -v
 ```
+
+## 真机验证
+
+v0.1.0 在 Windows 11 + PowerShell + lark-cli 1.0.84 上完成端到端验证：新建创意模式应用 → clone → 写入设计页 → `miaoda_push.py` 一条命令推送并发布，同一 `release_id` 在 20 秒内返回 `finished`，release 的 `commit_id` 与推送的 commit 一致，拿到 `/page/<token>` 形式的 `online_url`。验证中发现并已处理的平台行为记录在 `references/failure-patterns.md`：
+
+- Windows 的 Git Credential Manager 会抢在 lark-cli helper 前面返回旧凭证；
+- 刚创建的 release 偶尔短时间查不到；
+- 创意模式应用不支持 `+access-scope-get`。
 
 ## 完成口径
 

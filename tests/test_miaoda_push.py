@@ -127,6 +127,42 @@ class PusherTest(unittest.TestCase):
         self.assertIn("+release-get", pusher.result["note"])
         self.assertNotIn("access_scope", pusher.result)
 
+    def test_release_get_transient_error_is_retried(self):
+        unknown = json.dumps({"ok": False, "error": {"hint": "release_id is unknown or invalid"}})
+        runner = FakeRunner(responses={
+            "+release-create": [(0, envelope(release_id="7716447194207079433", status="publishing"), "")],
+            "+release-get": [
+                (1, "", unknown),
+                (0, envelope(status="finished", online_url="https://x/page/t"), ""),
+            ],
+        })
+        pusher = self.make(runner)
+        self.assertEqual(pusher.run(), EXIT_FINISHED)
+        self.assertEqual(pusher.result["online_url"], "https://x/page/t")
+
+    def test_release_get_repeated_errors_give_up(self):
+        unknown = json.dumps({"ok": False, "error": {"hint": "release_id is unknown or invalid"}})
+        runner = FakeRunner(responses={
+            "+release-create": [(0, envelope(release_id="r", status="publishing"), "")],
+            "+release-get": [(1, "", unknown)] * 5,
+        })
+        pusher = self.make(runner)
+        self.assertEqual(pusher.run(), EXIT_FAILED)
+        self.assertEqual(len(self.sleeps), 3)
+        self.assertEqual(pusher.result["release_id"], "r")
+
+    def test_creative_app_scope_unsupported_is_not_an_error(self):
+        err = json.dumps({"ok": False, "error": {
+            "code": 40002, "message": "创意模式应用不支持查询可用范围，请前往妙搭后台操作", "hint": "verify --app-id"}})
+        runner = FakeRunner(responses={
+            "+release-create": [(0, envelope(release_id="r", status="finished", online_url="u"), "")],
+            "+access-scope-get": [(1, "", err)],
+        })
+        pusher = self.make(runner)
+        self.assertEqual(pusher.run(), EXIT_FINISHED)
+        self.assertEqual(pusher.result["access_scope"]["scope"], "unsupported")
+        self.assertNotIn("access_scope_error", pusher.result)
+
     def test_failed_release_returns_error_logs(self):
         runner = FakeRunner(responses={
             "+release-create": [(0, envelope(release_id="r", status="publishing"), "")],
@@ -189,10 +225,12 @@ class PusherTest(unittest.TestCase):
         self.assertNotIn("git push", runner.keys())
 
     def test_lark_error_hint_is_surfaced(self):
-        err = json.dumps({"ok": False, "error": {"hint": "run lark-cli auth login --domain apps"}})
+        err = json.dumps({"ok": False, "error": {
+            "message": "need user authorization", "hint": "run lark-cli auth login --domain apps"}})
         runner = FakeRunner(responses={"+release-create": [(10, "", err)]})
         pusher = self.make(runner)
         self.assertEqual(pusher.run(), EXIT_FAILED)
+        self.assertIn("need user authorization", pusher.result["error"]["message"])
         self.assertIn("auth login", pusher.result["error"]["message"])
 
     def test_parse_json_tolerates_prefix_text(self):

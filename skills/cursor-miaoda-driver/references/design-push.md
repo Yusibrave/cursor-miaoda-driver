@@ -59,7 +59,7 @@ python <skill_dir>/scripts/miaoda_push.py --repo <任务目录> --message "feat:
 python <skill_dir>/scripts/miaoda_push.py --repo <任务目录> --message "feat: 首版设计"
 ```
 
-脚本按顺序执行：读取 `.spark/meta.json` 的 `app_id` → `git add -A` + commit（无改动则跳过）→ `git push origin sprint/default`（认证失败先 `+git-credential-init` 再重试一次）→ `+release-create` → 每 20 秒用同一个 `release_id` 轮询 `+release-get`，最长 300 秒 → `+access-scope-get`。
+脚本按顺序执行：读取 `.spark/meta.json` 的 `app_id` → `git add -A` + commit（无改动则跳过）→ `git push origin sprint/default`（认证失败先 `+git-credential-init` 再重试一次）→ `+release-create` → 每 20 秒用同一个 `release_id` 轮询 `+release-get`，最长 300 秒（刚创建的 release 偶尔查不到，连续失败 3 次才报错）→ `+access-scope-get`。
 
 手动等价命令：
 
@@ -80,7 +80,7 @@ lark-cli apps +access-scope-get --app-id <app_id> --as user
 | `publishing` 且超时 | 报告 `release_id` 与当前状态，稍后用同一 ID 继续查，不重复发起 |
 | `failed` | 转述 `error_logs` 的步骤与原因；没有就只报状态，不编造 |
 
-`online_url` 默认可能只有创建者可见。要给同事或公网看时，按 `+access-scope-set` 的 reference 调整，先说明影响并取得确认，调整后再回读。
+创意模式应用**不支持** `+access-scope-get` / `+access-scope-set`（平台返回错误码 40002「请前往妙搭后台操作」），脚本会把 `access_scope.scope` 记为 `unsupported`。`/page/<token>` 链接的可见范围在妙搭网页里的分享设置管理：交付给他人前告诉用户当前可能只有本人可见，由用户在网页里调整，或请对方实际打开验证。
 
 ## 6. 更新已有设计
 

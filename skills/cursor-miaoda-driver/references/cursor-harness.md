@@ -27,6 +27,15 @@
 - `lark-cli apps` 的 `--file`、`--path`、`--output` 只接受 cwd 下的相对路径：先切到应用仓库再执行。
 - `lark-cli` 是 node 包装脚本，stderr 会被 PowerShell 包成 `NativeCommandError`；以 JSON 的 `ok` 字段判断成败，不要只看退出码。
 - Git 凭证由 `+git-credential-init` 写入本机 credential helper；不要把 token 拼进 remote URL。
+- Git for Windows 默认在系统级配置了 `credential.helper=manager`，它先于 lark-cli 的 URL 级 helper 执行，可能返回旧凭证或弹出登录窗口。刷新凭证后仍认证失败时，只对该仓库 URL 重置 helper 列表（`<repo_url>` 用 `+git-credential-init` 返回的 `repository_url`）：
+
+```powershell
+$key = "credential.<repo_url>.helper"
+$helper = git config --global --get $key      # lark-cli 写入的 helper
+git config --global --unset-all $key
+git config --global --add $key '""'           # 空值清空前面继承的 manager
+git config --global --add $key $helper
+```
 
 ## 子代理与并行
 

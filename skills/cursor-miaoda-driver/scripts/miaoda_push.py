@@ -23,6 +23,8 @@ from typing import Any, Callable, Sequence
 BRANCH = "sprint/default"
 POLL_INTERVAL = 20
 DEFAULT_TIMEOUT = 300
+MAX_GET_ERRORS = 3
+CREATIVE_SCOPE_UNSUPPORTED = 40002
 
 EXIT_FINISHED = 0
 EXIT_FAILED = 1
@@ -45,10 +47,11 @@ Runner = Callable[[Sequence[str], Path], "subprocess.CompletedProcess[str]"]
 
 
 class PushError(Exception):
-    def __init__(self, stage: str, message: str, code: int = EXIT_PRECONDITION):
+    def __init__(self, stage: str, message: str, code: int = EXIT_PRECONDITION, api_code: Any = None):
         super().__init__(message)
         self.stage = stage
         self.code = code
+        self.api_code = api_code
 
 
 def default_runner(cmd: Sequence[str], cwd: Path) -> "subprocess.CompletedProcess[str]":
@@ -132,8 +135,9 @@ class MiaodaPusher:
         payload = parse_json(proc.stdout) or parse_json(proc.stderr)
         if proc.returncode != 0 or payload.get("ok") is False:
             error = payload.get("error") if isinstance(payload.get("error"), dict) else {}
-            hint = error.get("hint") or error.get("message") or (proc.stderr or proc.stdout).strip()
-            raise PushError(args[0], f"lark-cli apps {args[0]} failed: {hint}", EXIT_FAILED)
+            parts = [p for p in (error.get("message"), error.get("hint")) if p]
+            detail = " | ".join(parts) or (proc.stderr or proc.stdout).strip()
+            raise PushError(args[0], f"lark-cli apps {args[0]} failed: {detail}", EXIT_FAILED, error.get("code"))
         return payload
 
     def resolve_app_id(self) -> str:
@@ -239,12 +243,21 @@ class MiaodaPusher:
 
         detail = created
         waited = 0
+        get_errors = 0
         while status not in ("finished", "failed"):
             if waited >= self.timeout:
                 break
             self.sleep(self.interval)
             waited += self.interval
-            detail = self.lark("+release-get", "--app-id", app_id, "--release-id", str(release_id))
+            try:
+                detail = self.lark("+release-get", "--app-id", app_id, "--release-id", str(release_id))
+            except PushError:
+                # A fresh release may not be queryable yet; only give up after repeated failures.
+                get_errors += 1
+                if get_errors >= MAX_GET_ERRORS:
+                    raise
+                continue
+            get_errors = 0
             status = dig(detail, "status") or status
 
         self.result["status"] = status
@@ -274,7 +287,13 @@ class MiaodaPusher:
         try:
             payload = self.lark("+access-scope-get", "--app-id", app_id)
         except PushError as exc:
-            self.result["access_scope_error"] = str(exc)
+            if exc.api_code == CREATIVE_SCOPE_UNSUPPORTED:
+                self.result["access_scope"] = {
+                    "scope": "unsupported",
+                    "note": "creative-mode (html) apps manage visibility in the Miaoda web console",
+                }
+            else:
+                self.result["access_scope_error"] = str(exc)
             return
         data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
         summary = {"scope": data.get("scope")}

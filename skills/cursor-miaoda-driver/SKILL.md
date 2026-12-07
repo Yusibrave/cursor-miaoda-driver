@@ -86,7 +86,7 @@ python <skill_dir>/scripts/miaoda_push.py --repo <应用仓库目录> --message 
 1. 发布属于高影响动作：用户没说「发布 / 上线 / 推上去 / 给我链接」时，先停在 `--dry-run` 并确认。
 2. 发布前按风险跑类型检查、构建；用 Cursor 浏览器工具实际打开桌面端和移动端关键路径。
 3. 只有本轮 `+release-get status=finished` 返回的 `online_url` 才能说「已发布」。`+list is_published=true` 不算。
-4. 发布后回读 access scope；`online_url` 默认可能只对创建者可见。扩大到全员或公网前说明影响并确认。
+4. 发布后回读 access scope；`online_url` 默认可能只对创建者可见。扩大到全员或公网前说明影响并确认。创意模式（html）应用不支持 CLI 查询或设置可见范围，提示用户在妙搭网页的分享设置里管理。
 5. 线上异常按「版本与访问范围 → 日志 → Trace → 指标 → 数据库 → 代码」只读收敛，见 [质量、发布与可观测](references/qa-release-and-observability.md)；平台异常看 [失败模式与恢复](references/failure-patterns.md)。
 
 ## 完成口径
